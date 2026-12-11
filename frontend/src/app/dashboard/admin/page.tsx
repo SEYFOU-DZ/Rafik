@@ -22,6 +22,8 @@ export default function AdminDashboardPage() {
 
   // إحصائيات الرئيسية
   const [overview, setOverview] = useState<any>(null);
+  const [loadingOverview, setLoadingOverview] = useState(true);
+  const [overviewError, setOverviewError] = useState('');
 
   // المستخدمون مع Pagination
   const [usersList, setUsersList] = useState<any[]>([]);
@@ -48,7 +50,12 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (user?.role === 'admin' && tab === 'overview') {
-      apiRequest('/admin/stats').then(setOverview).catch(() => {});
+      setLoadingOverview(true);
+      setOverviewError('');
+      apiRequest('/admin/stats')
+        .then(setOverview)
+        .catch((err: any) => setOverviewError(err.message || 'تعذر الاتصال بالخادم'))
+        .finally(() => setLoadingOverview(false));
     }
   }, [user, tab]);
 
@@ -221,8 +228,22 @@ export default function AdminDashboardPage() {
                 <p className="text-xs text-slate-400 mt-1">{'متابعة الزيارات، المبيعات، العوائد المالية، ونمو المستخدمين'}</p>
               </div>
 
+              {overviewError && (
+                <div className="p-4 rounded-xl bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-bold">
+                  {overviewError}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                {[
+                {loadingOverview ? (
+                  [1, 2, 3, 4].map(n => (
+                    <div key={n} className="bg-[#16222e] border border-[#233446] rounded-2xl p-5 h-36 animate-pulse space-y-3">
+                      <div className="w-10 h-10 rounded-xl bg-[#233446]" />
+                      <div className="h-6 bg-[#233446] rounded w-1/2" />
+                      <div className="h-3 bg-[#1d2d3d] rounded w-2/3" />
+                    </div>
+                  ))
+                ) : [
                   { label: 'إجمالي الزيارات', val: stats.totalVisits || 0, sub: `${'اليوم:'} ${stats.todayVisits || 0}`, icon: Eye, color: '#4A8BB5' },
                   { label: 'إجمالي العوائد المالية', val: `${(stats.totalRevenue || 0).toLocaleString()} DA`, sub: `${stats.totalOrders || 0} ${'عملية شراء'}`, icon: DollarSign, color: '#7FB285' },
                   { label: 'الزوار المسجلين', val: stats.totalPatients || 0, sub: `${'إجمالي المستخدمين:'} ${stats.totalUsers || 0}`, icon: Users, color: '#E8A87C' },

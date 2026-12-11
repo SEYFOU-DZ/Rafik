@@ -684,6 +684,7 @@ export default function BoxesPage() {
   const { user, isLoading, refreshUser } = useAuth();
   const router = useRouter();
   const [boxes, setBoxes] = useState<any[]>([]);
+  const [loadingBoxes, setLoadingBoxes] = useState(true);
   const [confirmBox, setConfirmBox] = useState<any>(null);
   const [openBox, setOpenBox] = useState<any>(null);
 
@@ -692,9 +693,11 @@ export default function BoxesPage() {
   }, [user, isLoading, router]);
 
   useEffect(() => {
+    setLoadingBoxes(true);
     apiRequest<{ boxes: any[] }>('/content/boxes')
       .then((res) => setBoxes(res.boxes || []))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingBoxes(false));
   }, []);
 
   const purchasedIds: string[] = user?.purchasedBoxes || [];
@@ -734,7 +737,18 @@ export default function BoxesPage() {
 
         {/* Grid: optimized responsive sizing */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {boxes.map(box => (
+          {loadingBoxes ? (
+            [1, 2, 3].map(n => (
+              <div key={n} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm h-80 animate-pulse">
+                <div className="h-40 bg-slate-200" />
+                <div className="p-5 space-y-3">
+                  <div className="h-4 bg-slate-200 rounded w-2/3" />
+                  <div className="h-3 bg-slate-100 rounded w-full" />
+                  <div className="h-9 bg-slate-200 rounded-xl w-full mt-4" />
+                </div>
+              </div>
+            ))
+          ) : boxes.map(box => (
             <BoxCard
               key={box.id}
               box={box}

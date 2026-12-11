@@ -55,6 +55,7 @@ export default function PatientDashboard() {
   const [dynamicSessions, setDynamicSessions] = useState<any[]>([]);
   const [boxes, setBoxes] = useState<any[]>([]);
   const [specialists, setSpecialists] = useState<any[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
 
   useEffect(() => {
     if (!isLoading && (!user || user.role !== 'patient')) router.push('/auth/login');
@@ -62,19 +63,20 @@ export default function PatientDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    apiRequest<{ boxes: any[] }>('/content/boxes')
-      .then((res) => setBoxes(res.boxes || []))
-      .catch(() => {});
-    apiRequest<{ sessions: any[] }>('/content/sessions')
-      .then((res) => {
-        const list = res.sessions || [];
-        setDynamicSessions(list);
-        setBookedSessions(list.filter((s: any) => s.isBooked).map((s: any) => s.id));
-      })
-      .catch(() => {});
-    apiRequest<{ specialists: any[] }>('/content/specialists?limit=3')
-      .then((res) => setSpecialists(res.specialists || []))
-      .catch(() => {});
+    setLoadingData(true);
+    Promise.all([
+      apiRequest<{ boxes: any[] }>('/content/boxes').then((res) => setBoxes(res.boxes || [])).catch(() => {}),
+      apiRequest<{ sessions: any[] }>('/content/sessions')
+        .then((res) => {
+          const list = res.sessions || [];
+          setDynamicSessions(list);
+          setBookedSessions(list.filter((s: any) => s.isBooked).map((s: any) => s.id));
+        })
+        .catch(() => {}),
+      apiRequest<{ specialists: any[] }>('/content/specialists?limit=3')
+        .then((res) => setSpecialists(res.specialists || []))
+        .catch(() => {}),
+    ]).finally(() => setLoadingData(false));
   }, [user]);
 
   if (isLoading || !user) {
@@ -261,7 +263,13 @@ export default function PatientDashboard() {
                 <span className="text-xs font-bold" style={{ color: '#4A8BB5' }}>{'استعراض الكل'}</span>
               </Link>
             </div>
-            {purchased.length === 0 ? (
+            {loadingData ? (
+              <div className="space-y-3">
+                {[1, 2].map(n => (
+                  <div key={n} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+                ))}
+              </div>
+            ) : purchased.length === 0 ? (
               <div className="text-center py-8">
                 <div className="text-4xl mb-3">📦</div>
                 <p className="text-slate-400 text-sm font-semibold">{'لم تقتنِ أي صندوق بعد'}</p>
@@ -332,7 +340,11 @@ export default function PatientDashboard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {dynamicSessions.map(session => {
+            {loadingData ? (
+              [1, 2, 3].map(n => (
+                <div key={n} className="h-44 rounded-xl bg-slate-100 animate-pulse" />
+              ))
+            ) : dynamicSessions.map(session => {
               const isBooked = bookedSessions.includes(session.id);
               const isBooking = bookingSessionId === session.id;
               const totalSeats = session.seats;
@@ -419,7 +431,11 @@ export default function PatientDashboard() {
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {specialists.slice(0, 3).map((spec, i) => (
+            {loadingData ? (
+              [1, 2, 3].map(n => (
+                <div key={n} className="h-16 rounded-xl bg-slate-100 animate-pulse" />
+              ))
+            ) : specialists.slice(0, 3).map((spec, i) => (
               <motion.div
                 key={spec.id}
                 initial={{ opacity: 0, y: 15 }}

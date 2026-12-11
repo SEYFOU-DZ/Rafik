@@ -16,6 +16,7 @@ function PodcastContent() {
   const router = useRouter();
 
   const [podcasts, setPodcasts] = useState<any[]>([]);
+  const [loadingPods, setLoadingPods] = useState(true);
   const [activeCategory, setActiveCategory] = useState('الكل');
   const [purchasingPod, setPurchasingPod] = useState<any>(null);
   const [buyingProgress, setBuyingProgress] = useState(false);
@@ -30,9 +31,11 @@ function PodcastContent() {
   }, [user, isLoading, router]);
 
   useEffect(() => {
+    setLoadingPods(true);
     apiRequest<{ podcasts: any[] }>('/content/podcasts')
       .then((res) => setPodcasts(res.podcasts || []))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingPods(false));
   }, []);
 
   // Audio timer simulation
@@ -121,7 +124,21 @@ function PodcastContent() {
 
         {/* Podcasts Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {filtered.map(pod => {
+          {loadingPods ? (
+            [1, 2, 3, 4].map(n => (
+              <div key={n} className="bg-white rounded-2xl border border-slate-100 p-5 h-52 animate-pulse space-y-4">
+                <div className="flex gap-3 items-center">
+                  <div className="w-14 h-14 rounded-xl bg-slate-200" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-3 bg-slate-200 rounded w-1/3" />
+                    <div className="h-4 bg-slate-200 rounded w-2/3" />
+                  </div>
+                </div>
+                <div className="h-8 bg-slate-100 rounded w-full" />
+                <div className="h-9 bg-slate-200 rounded-xl w-full" />
+              </div>
+            ))
+          ) : filtered.map(pod => {
             const isOwned = pod.isFree || purchasedList.includes(pod.id);
             const isPlayingThis = activeTrack?.id === pod.id;
             

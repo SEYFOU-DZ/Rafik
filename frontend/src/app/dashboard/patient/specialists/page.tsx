@@ -272,6 +272,7 @@ export default function SpecialistsPage() {
   const { user, isLoading, refreshUser } = useAuth();
   const router = useRouter();
   const [specialists, setSpecialists] = useState<any[]>([]);
+  const [loadingSpecs, setLoadingSpecs] = useState(true);
   const [search, setSearch] = useState('');
   const [filterSpecialty, setFilterSpecialty] = useState('الكل');
   const [filterCity, setFilterCity] = useState('الكل');
@@ -283,9 +284,11 @@ export default function SpecialistsPage() {
   }, [user, isLoading, router]);
 
   useEffect(() => {
+    setLoadingSpecs(true);
     apiRequest<{ specialists: any[] }>('/content/specialists?limit=50')
       .then((res) => setSpecialists(res.specialists || []))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoadingSpecs(false));
   }, []);
 
   const filtered = specialists.filter(s => {
@@ -343,7 +346,21 @@ export default function SpecialistsPage() {
 
         {/* Specialists grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((spec, i) => (
+          {loadingSpecs ? (
+            [1, 2, 3].map(n => (
+              <div key={n} className="bg-white rounded-2xl border border-slate-100 p-5 h-56 animate-pulse space-y-4">
+                <div className="flex gap-3 items-center">
+                  <div className="w-14 h-14 rounded-2xl bg-slate-200" />
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-slate-200 rounded w-1/2" />
+                    <div className="h-3 bg-slate-100 rounded w-1/3" />
+                  </div>
+                </div>
+                <div className="h-10 bg-slate-100 rounded w-full" />
+                <div className="h-9 bg-slate-200 rounded-xl w-full" />
+              </div>
+            ))
+          ) : filtered.map((spec, i) => (
             <motion.div
               key={spec.id}
               initial={{ opacity: 0, y: 20 }}

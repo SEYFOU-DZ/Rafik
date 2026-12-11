@@ -13,6 +13,7 @@ export default function SpecialistDashboard() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const [appointments, setAppointments] = useState<any[]>([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [specStats, setSpecStats] = useState<any>({
     sessionsCount: 0,
     uniquePatients: 0,
@@ -26,12 +27,15 @@ export default function SpecialistDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    apiRequest<{ appointments: any[] }>('/users/appointments?limit=10')
-      .then((res) => setAppointments(res.appointments || []))
-      .catch(() => {});
-    apiRequest<{ stats: any }>('/users/specialist/stats')
-      .then((res) => { if (res.stats) setSpecStats(res.stats); })
-      .catch(() => {});
+    setLoadingData(true);
+    Promise.all([
+      apiRequest<{ appointments: any[] }>('/users/appointments?limit=10')
+        .then((res) => setAppointments(res.appointments || []))
+        .catch(() => {}),
+      apiRequest<{ stats: any }>('/users/specialist/stats')
+        .then((res) => { if (res.stats) setSpecStats(res.stats); })
+        .catch(() => {}),
+    ]).finally(() => setLoadingData(false));
   }, [user]);
 
   const handleAppt = async (aptId: string, action: 'confirmed' | 'rejected') => {
@@ -129,7 +133,11 @@ export default function SpecialistDashboard() {
           </div>
 
           <div className="divide-y divide-slate-50">
-            {appointments.length === 0 ? (
+            {loadingData ? (
+              <div className="p-5 space-y-3">
+                {[1, 2, 3].map(n => <div key={n} className="h-16 rounded-xl bg-slate-100 animate-pulse" />)}
+              </div>
+            ) : appointments.length === 0 ? (
               <div className="text-center py-12">
                 <div className="text-4xl mb-3">📅</div>
                 <p className="text-slate-400 font-semibold text-sm">لا توجد مواعيد حالياً</p>
